@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Stash</title>
+<meta name="description" content="Was ist noch da? Vorrat für die Wochenend-Wohnung.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Stash">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#F2F2F7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="stylesheet" href="css/styles.css">
+<script>
+  // Theme & Akzent sofort setzen, damit nichts aufblitzt
+  try {
+    document.documentElement.dataset.theme = localStorage.getItem('stash.theme') || 'auto';
+    const a = localStorage.getItem('stash.accent'); if (a) document.documentElement.style.setProperty('--accent', a);
+  } catch {}
+</script>
+<script type="module" src="js/app.js"></script>
+</head>
+<body>
+<main id="app">
+  <!-- VORRAT -->
+  <section class="view" id="view-stock" data-view="stock">
+    <header class="topbar">
+      <button class="sync-btn" id="sync-btn" aria-label="Neu laden"><span id="sync-label">…</span>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 3v6h-6"/></svg></button>
+      <button class="icon-btn" id="add-manual" aria-label="Artikel manuell hinzufügen">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+    </header>
+    <h1 class="large-title">Vorrat</h1>
+    <label class="search">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <input id="search" type="search" placeholder="Suchen" aria-label="Vorrat durchsuchen" autocomplete="off">
+    </label>
+    <div class="chips" id="chips" aria-label="Schnell hinzufügen"></div>
+    <div id="stock-list"></div>
+  </section>
+
+  <!-- FEHLT -->
+  <section class="view" id="view-missing" data-view="missing" hidden>
+    <header class="topbar"><span class="muted" id="missing-sub"></span></header>
+    <h1 class="large-title">Fehlt</h1>
+    <div id="missing-list"></div>
+    <p class="footnote">Abgehakte Artikel kannst du an Bring teilen oder als Liste kopieren und in Bring einfügen.</p>
+    <div class="btn-stack">
+      <button class="btn primary" id="share-missing">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 8l5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>
+        <span id="share-label">Teilen</span></button>
+      <button class="btn secondary" id="copy-missing">Als Liste kopieren</button>
+    </div>
+  </section>
+
+  <!-- EINSTELLUNGEN -->
+  <section class="view" id="view-settings" data-view="settings" hidden>
+    <header class="topbar"></header>
+    <h1 class="large-title">Einstellungen</h1>
+
+    <h2 class="group-title">Darstellung</h2>
+    <div class="group pad">
+      <div class="segmented" id="theme-seg" role="radiogroup" aria-label="Erscheinungsbild">
+        <button role="radio" data-theme="auto">Auto</button>
+        <button role="radio" data-theme="light">Hell</button>
+        <button role="radio" data-theme="dark">Dunkel</button>
+      </div>
+      <div class="row-plain">
+        <span>Akzentfarbe</span>
+        <div class="swatches" id="swatches"></div>
+      </div>
+    </div>
+
+    <h2 class="group-title">Teilen</h2>
+    <div class="group">
+      <div class="cell"><span>Gemeinsamer Code</span><span class="muted mono" id="code-label"></span></div>
+      <button class="cell link" id="share-invite"><span>Einladungslink senden</span>
+        <svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 8l5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg></button>
+      <button class="cell link" id="enter-code"><span>Code eingeben</span>
+        <svg class="chev" viewBox="0 0 9 14" aria-hidden="true"><path d="M1.5 1.5L7 7l-5.5 5.5"/></svg></button>
+    </div>
+    <p class="footnote">Wer den Code hat, sieht und bearbeitet euren Vorrat – ohne Login. Öffnet deine Freundin den Einladungslink, landet sie automatisch in derselben Liste.</p>
+
+    <h2 class="group-title">Daten</h2>
+    <div class="group">
+      <div class="cell"><span>Letzter Abgleich</span><span class="muted" id="sync-info"></span></div>
+      <button class="cell link" id="export"><span>Daten exportieren</span>
+        <svg class="chev" viewBox="0 0 9 14" aria-hidden="true"><path d="M1.5 1.5L7 7l-5.5 5.5"/></svg></button>
+    </div>
+    <p class="footnote center">Stash · Version <span id="version"></span></p>
+  </section>
+</main>
+
+<button class="fab" id="fab-voice" aria-label="Per Sprache hinzufügen">
+  <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><path d="M12 18v3"/></svg>
+</button>
+
+<nav class="tabbar" aria-label="Bereiche">
+  <button data-tab="stock" class="active">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7l9-4 9 4v10l-9 4-9-4z"/><path d="M3 7l9 4 9-4M12 11v10"/></svg>Vorrat</button>
+  <button data-tab="missing">
+    <span class="badge" id="missing-badge" hidden></span>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/><path d="M2 3h3l2.6 12h11.4l2-8H6.2"/></svg>Fehlt</button>
+  <button data-tab="settings">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1 7 17M17 7l2.1-2.1"/></svg>Einstellungen</button>
+</nav>
+
+<!-- SHEET: Sprache / Text -->
+<div class="sheet-backdrop" id="voice-backdrop" hidden></div>
+<div class="sheet" id="voice-sheet" role="dialog" aria-modal="true" aria-labelledby="voice-title" hidden>
+  <span class="grabber"></span>
+  <div class="sheet-head">
+    <button class="text-btn" data-close>Abbrechen</button>
+    <h2 id="voice-title">Hinzufügen</h2>
+    <button class="text-btn strong" id="voice-done">Fertig</button>
+  </div>
+  <div class="sheet-body">
+    <div class="group pad heard" id="heard-box" hidden>
+      <span class="muted small">Verstanden</span>
+      <p id="heard-text"></p>
+    </div>
+    <h3 class="group-title" id="preview-title" hidden>Wird übernommen</h3>
+    <div class="group" id="preview-list"></div>
+    <p class="footnote" id="voice-hint">Sag z. B. „6 Bier, Milch und Shampoo ist fast leer“.</p>
+  </div>
+  <div class="voice-foot">
+    <div class="wave" id="wave" aria-hidden="true"></div>
+    <button class="mic-big" id="mic-btn" aria-label="Aufnahme starten"><span class="mic-icon">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><path d="M12 18v3"/></svg></span><span class="stop-icon"></span></button>
+    <span class="muted" id="mic-status">Tippe zum Sprechen</span>
+    <form class="text-entry" id="text-form">
+      <input id="text-input" placeholder="Oder tippen: „2 Eier, Butter“" aria-label="Artikel per Text eingeben" autocomplete="off" enterkeyhint="done">
+    </form>
+  </div>
+</div>
+
+<!-- SHEET: Bearbeiten -->
+<div class="sheet-backdrop" id="edit-backdrop" hidden></div>
+<div class="sheet" id="edit-sheet" role="dialog" aria-modal="true" aria-labelledby="edit-title" hidden>
+  <span class="grabber"></span>
+  <div class="sheet-head">
+    <button class="text-btn" data-close>Abbrechen</button>
+    <h2 id="edit-title">Artikel</h2>
+    <button class="text-btn strong" id="edit-save">Sichern</button>
+  </div>
+  <div class="sheet-body">
+    <div class="group">
+      <label class="cell"><input id="f-name" placeholder="Name" autocomplete="off" aria-label="Name"></label>
+      <label class="cell"><span>Kategorie</span><select id="f-category" aria-label="Kategorie"></select></label>
+      <label class="cell"><span>Einheit</span><select id="f-unit" aria-label="Einheit"></select></label>
+    </div>
+    <div class="group pad" id="f-qty-box">
+      <div class="stepper">
+        <button type="button" id="f-minus" aria-label="Weniger">−</button>
+        <input id="f-qty" inputmode="decimal" aria-label="Menge">
+        <span class="muted" id="f-unit-short"></span>
+        <button type="button" id="f-plus" aria-label="Mehr">+</button>
+      </div>
+    </div>
+    <div class="group pad" id="f-level-box">
+      <div class="segmented levels" id="f-level" role="radiogroup" aria-label="Füllstand">
+        <button role="radio" data-level="0">Leer</button>
+        <button role="radio" data-level="1">Knapp</button>
+        <button role="radio" data-level="2">Halb</button>
+        <button role="radio" data-level="3">Voll</button>
+      </div>
+    </div>
+    <div class="group">
+      <label class="cell"><input id="f-note" placeholder="Notiz (z. B. „das von dm“)" autocomplete="off" aria-label="Notiz"></label>
+    </div>
+    <button class="btn danger" id="edit-delete">Löschen</button>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite" hidden><span id="toast-text"></span><button id="toast-action"></button></div>
+</body>
+</html>
