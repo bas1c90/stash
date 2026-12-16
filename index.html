@@ -9,8 +9,8 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Stash">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="theme-color" content="#F2F2F7" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#F2F3F7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#121214" media="(prefers-color-scheme: dark)">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="icon" type="image/png" href="icons/icon-192.png">
@@ -25,29 +25,30 @@
 <script type="module" src="js/app.js"></script>
 </head>
 <body>
+<header class="top" id="top">
+  <button class="pill" id="sync-btn" aria-label="Neu laden">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 3v6h-6"/></svg><span id="sync-label">…</span></button>
+  <span class="top-title" id="top-title">Vorrat</span>
+  <button class="circle" id="add-manual" aria-label="Artikel manuell hinzufügen">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+</header>
+
 <main id="app">
   <!-- VORRAT -->
   <section class="view" id="view-stock" data-view="stock">
-    <header class="topbar">
-      <button class="sync-btn" id="sync-btn" aria-label="Neu laden"><span id="sync-label">…</span>
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 3v6h-6"/></svg></button>
-      <button class="icon-btn" id="add-manual" aria-label="Artikel manuell hinzufügen">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
-    </header>
-    <h1 class="large-title">Vorrat</h1>
+    <div class="hero"><h1>Vorrat</h1><p class="sub" id="stock-sub"></p></div>
     <label class="search">
       <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
       <input id="search" type="search" placeholder="Suchen" aria-label="Vorrat durchsuchen" autocomplete="off">
     </label>
     <div class="chips" id="chips" aria-label="Schnell hinzufügen"></div>
-    <div id="stock-list"></div>
+    <div id="stock-list" class="cards"></div>
   </section>
 
   <!-- FEHLT -->
   <section class="view" id="view-missing" data-view="missing" hidden>
-    <header class="topbar"><span class="muted" id="missing-sub"></span></header>
-    <h1 class="large-title">Fehlt</h1>
-    <div id="missing-list"></div>
+    <div class="hero"><h1>Fehlt</h1><p class="sub" id="missing-sub"></p></div>
+    <div id="missing-list" class="cards"></div>
     <p class="footnote">Abgehakte Artikel kannst du an Bring teilen oder als Liste kopieren und in Bring einfügen.</p>
     <div class="btn-stack">
       <button class="btn primary" id="share-missing">
@@ -59,25 +60,23 @@
 
   <!-- EINSTELLUNGEN -->
   <section class="view" id="view-settings" data-view="settings" hidden>
-    <header class="topbar"></header>
-    <h1 class="large-title">Einstellungen</h1>
+    <div class="hero"><h1>Mehr</h1><p class="sub">Einstellungen & Teilen</p></div>
 
-    <h2 class="group-title">Darstellung</h2>
-    <div class="group pad">
-      <div class="segmented" id="theme-seg" role="radiogroup" aria-label="Erscheinungsbild">
-        <button role="radio" data-theme="auto">Auto</button>
-        <button role="radio" data-theme="light">Hell</button>
-        <button role="radio" data-theme="dark">Dunkel</button>
-      </div>
-      <div class="row-plain">
-        <span>Akzentfarbe</span>
-        <div class="swatches" id="swatches"></div>
+    <div class="card">
+      <div class="card-head"><span class="ci" style="--c:#5856D6">🎨</span>Darstellung</div>
+      <div class="card-pad">
+        <div class="segmented" id="theme-seg" role="radiogroup" aria-label="Erscheinungsbild">
+          <button role="radio" data-theme="auto">Auto</button>
+          <button role="radio" data-theme="light">Hell</button>
+          <button role="radio" data-theme="dark">Dunkel</button>
+        </div>
+        <div class="row-plain"><span>Akzentfarbe</span><div class="swatches" id="swatches"></div></div>
       </div>
     </div>
 
-    <h2 class="group-title">Teilen</h2>
-    <div class="group">
-      <div class="cell"><span>Gemeinsamer Code</span><span class="muted mono" id="code-label"></span></div>
+    <div class="card">
+      <div class="card-head"><span class="ci" style="--c:#FF9500">🔗</span>Teilen</div>
+      <div class="cell"><span>Code</span><span class="muted mono" id="code-label"></span></div>
       <button class="cell link" id="share-invite"><span>Einladungslink senden</span>
         <svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 8l5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg></button>
       <button class="cell link" id="enter-code"><span>Code eingeben</span>
@@ -85,8 +84,8 @@
     </div>
     <p class="footnote">Wer den Code hat, sieht und bearbeitet euren Vorrat – ohne Login. Öffnet deine Freundin den Einladungslink, landet sie automatisch in derselben Liste.</p>
 
-    <h2 class="group-title">Daten</h2>
-    <div class="group">
+    <div class="card">
+      <div class="card-head"><span class="ci" style="--c:#34C759">💾</span>Daten</div>
       <div class="cell"><span>Letzter Abgleich</span><span class="muted" id="sync-info"></span></div>
       <button class="cell link" id="export"><span>Daten exportieren</span>
         <svg class="chev" viewBox="0 0 9 14" aria-hidden="true"><path d="M1.5 1.5L7 7l-5.5 5.5"/></svg></button>
@@ -95,19 +94,20 @@
   </section>
 </main>
 
-<button class="fab" id="fab-voice" aria-label="Per Sprache hinzufügen">
-  <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><path d="M12 18v3"/></svg>
-</button>
-
-<nav class="tabbar" aria-label="Bereiche">
-  <button data-tab="stock" class="active">
-    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7l9-4 9 4v10l-9 4-9-4z"/><path d="M3 7l9 4 9-4M12 11v10"/></svg>Vorrat</button>
-  <button data-tab="missing">
-    <span class="badge" id="missing-badge" hidden></span>
-    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/><path d="M2 3h3l2.6 12h11.4l2-8H6.2"/></svg>Fehlt</button>
-  <button data-tab="settings">
-    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1 7 17M17 7l2.1-2.1"/></svg>Einstellungen</button>
-</nav>
+<div class="dock">
+  <nav class="tabs" aria-label="Bereiche">
+    <button data-tab="stock" class="active">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7l9-4 9 4v10l-9 4-9-4z"/><path d="M3 7l9 4 9-4M12 11v10"/></svg>Vorrat</button>
+    <button data-tab="missing">
+      <span class="badge" id="missing-badge" hidden></span>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/><path d="M2 3h3l2.6 12h11.4l2-8H6.2"/></svg>Fehlt</button>
+    <button data-tab="settings">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1 7 17M17 7l2.1-2.1"/></svg>Mehr</button>
+  </nav>
+  <button class="mic-fab" id="fab-voice" aria-label="Per Sprache hinzufügen">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><path d="M12 18v3"/></svg>
+  </button>
+</div>
 
 <!-- SHEET: Sprache / Text -->
 <div class="sheet-backdrop" id="voice-backdrop" hidden></div>
@@ -159,6 +159,12 @@
         <input id="f-qty" inputmode="decimal" aria-label="Menge">
         <span class="muted" id="f-unit-short"></span>
         <button type="button" id="f-plus" aria-label="Mehr">+</button>
+      </div>
+      <div class="segmented" id="f-frac" role="radiogroup" aria-label="Bruchteil">
+        <button role="radio" data-frac="0">ganz</button>
+        <button role="radio" data-frac="0.25">+ ¼</button>
+        <button role="radio" data-frac="0.5">+ ½</button>
+        <button role="radio" data-frac="0.75">+ ¾</button>
       </div>
     </div>
     <div class="group pad" id="f-level-box">

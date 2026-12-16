@@ -1,6 +1,6 @@
 // Stash – Service Worker: macht die App offline nutzbar.
 // Bei jeder neuen Version CACHE hochzählen, damit Handys die neuen Dateien holen.
-const CACHE = 'stash-v1';
+const CACHE = 'stash-v2';
 const ASSETS = [
   './', './index.html', './css/styles.css', './js/app.js', './js/parser.js', './js/store.js', './js/config.js',
   './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png',

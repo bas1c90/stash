@@ -1,28 +1,21 @@
 // Stash – Oberfläche
-import { CATEGORIES, UNITS, LEVELS, defaultUnit, guessCategory, parseInput, sameItem } from './parser.js';
+import { CATEGORIES, UNITS, LEVELS, defaultUnit, guessCategory, parseInput, sameItem, formatQty, parseNumber } from './parser.js';
 import * as store from './store.js';
 
-const VERSION = '1.0.0';
+const VERSION = '1.1.0';
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const catById = Object.fromEntries(CATEGORIES.map((c) => [c.id, c]));
 const unitById = Object.fromEntries(UNITS.map((u) => [u.id, u]));
 
-const CAT_ICONS = {
-  kuehl: '<path d="M6 2h12v20H6z"/><path d="M6 9h12M9 5v2M9 12v3"/>',
-  tiefkuehl: '<path d="M12 2v20M4 6l16 12M20 6 4 18"/>',
-  vorrat: '<path d="M4 7h16v13H4z"/><path d="M3 4h18v3H3z"/>',
-  getraenke: '<path d="M7 3h10l-1.5 18h-7z"/><path d="M7.5 8h9"/>',
-  bad: '<path d="M9 3h6v4H9z"/><path d="M7 7h10v14H7z"/>',
-  haushalt: '<path d="M8 21h8M12 3v8"/><path d="M6 11h12l-1 10H7z"/>',
-};
-const catDot = (id) => `<span class="cat-dot" style="background:${catById[id]?.color || '#8E8E93'}"><svg viewBox="0 0 24 24" aria-hidden="true">${CAT_ICONS[id] || ''}</svg></span>`;
+const CAT_EMOJI = { kuehl: '🥛', tiefkuehl: '❄️', vorrat: '🥫', getraenke: '🥤', bad: '🧴', haushalt: '🧽' };
+const catDot = (id) => `<span class="ci" style="--c:${catById[id]?.color || '#8E8E93'}" aria-hidden="true">${CAT_EMOJI[id] || '📦'}</span>`;
 
 // ---------- Hilfsfunktionen ----------
 const fmtNum = (n) => Number(n).toLocaleString('de-DE', { maximumFractionDigits: 2 });
 function fmtQty(it) {
   const u = unitById[it.unit] || unitById.stk;
-  return u.short ? `${fmtNum(it.qty)} ${u.short}` : fmtNum(it.qty);
+  return u.short ? `${formatQty(it.qty)} ${u.short}` : formatQty(it.qty);
 }
 function bars(level) {
   const colors = ['var(--bad)', 'var(--warn)', 'var(--ok)', 'var(--ok)'];
@@ -65,8 +58,9 @@ let currentTab = 'stock';
 function showTab(tab) {
   currentTab = tab;
   document.querySelectorAll('.view').forEach((v) => { v.hidden = v.dataset.view !== tab; });
-  document.querySelectorAll('.tabbar button').forEach((b) => b.classList.toggle('active', b.dataset.tab === tab));
-  $('#fab-voice').hidden = tab === 'settings';
+  document.querySelectorAll('.tabs button').forEach((b) => b.classList.toggle('active', b.dataset.tab === tab));
+  $('#top-title').textContent = { stock: 'Vorrat', missing: 'Fehlt', settings: 'Mehr' }[tab];
+  $('#add-manual').disabled = tab !== 'stock';
   window.scrollTo(0, 0);
   render();
 }
@@ -103,10 +97,12 @@ function renderStock() {
     el.innerHTML = CATEGORIES.map((c) => {
       const items = sortItems(list.filter((i) => (catById[i.category] ? i.category : 'vorrat') === c.id));
       if (!items.length) return '';
-      return `<div class="section"><h2 class="group-title">${catDot(c.id)}${c.label}<span class="count">${items.length}</span></h2>
-        <div class="group">${items.map(rowHtml).join('')}</div></div>`;
+      return `<section class="card" aria-label="${c.label}"><h2 class="card-head">${catDot(c.id)}${c.label}<span class="count">${items.length}</span></h2>
+        ${items.map(rowHtml).join('')}</section>`;
     }).join('');
   }
+  const miss = all.filter(store.isMissing).length;
+  $('#stock-sub').textContent = all.length ? `${all.length - miss} ${all.length - miss === 1 ? 'Ding' : 'Dinge'} da${miss ? ` · ${miss} ${miss === 1 ? 'fehlt' : 'fehlen'}` : ''}` : '';
   renderChips();
 }
 
@@ -129,12 +125,12 @@ const checkedOff = new Set(); // in "Fehlt" abgewählte Artikel
 function renderMissing() {
   const list = store.allItems().filter(store.isMissing).sort((a, b) =>
     CATEGORIES.findIndex((c) => c.id === a.category) - CATEGORIES.findIndex((c) => c.id === b.category) || a.name.localeCompare(b.name, 'de'));
-  $('#missing-sub').textContent = list.length ? `${list.length} ${list.length === 1 ? 'Ding ist' : 'Dinge sind'} knapp oder leer` : '';
+  $('#missing-sub').textContent = list.length ? `${list.length} ${list.length === 1 ? 'Ding ist' : 'Dinge sind'} knapp oder leer` : 'Alles da';
   const el = $('#missing-list');
   if (!list.length) {
     el.innerHTML = `<div class="empty"><strong>Alles da</strong>Sobald etwas leer oder knapp ist, taucht es hier auf.</div>`;
   } else {
-    el.innerHTML = `<div class="group">${list.map((it) => {
+    el.innerHTML = `<div class="card" style="padding-top:6px">${list.map((it) => {
       const on = !checkedOff.has(it.id);
       const tag = it.unit === 'level' ? (it.level === 0 ? ['bad', 'Leer'] : ['warn', 'Knapp']) : ['bad', 'Leer'];
       const meta = [catById[it.category]?.label, it.note].filter(Boolean).join(' · ');
@@ -161,10 +157,10 @@ function renderSync() {
   const btn = $('#sync-btn');
   btn.classList.toggle('spinning', s.status === 'syncing');
   btn.classList.toggle('error', s.status === 'error' || s.status === 'offline');
-  $('#sync-label').textContent = s.status === 'syncing' ? 'Wird abgeglichen …'
-    : s.status === 'offline' ? `Offline · Stand ${relTime(s.lastSync)}`
-    : s.status === 'error' ? 'Abgleich fehlgeschlagen – tippen zum Wiederholen'
-    : `Aktualisiert ${relTime(s.lastSync)}`;
+  $('#sync-label').textContent = s.status === 'syncing' ? 'Abgleich …'
+    : s.status === 'offline' ? `Offline · ${relTime(s.lastSync)}`
+    : s.status === 'error' ? 'Fehler – nochmal tippen'
+    : relTime(s.lastSync);
   $('#sync-info').textContent = relTime(s.lastSync);
 }
 
@@ -355,7 +351,7 @@ function openEdit(it) {
   $('#f-name').value = editing.name;
   $('#f-category').value = editing.category;
   $('#f-unit').value = editing.unit;
-  $('#f-qty').value = fmtNum(editing.qty);
+  $('#f-qty').value = formatQty(editing.qty);
   $('#f-note').value = editing.note || '';
   $('#edit-delete').hidden = !it;
   syncEditUi();
@@ -367,13 +363,18 @@ function syncEditUi() {
   $('#f-qty-box').hidden = lvl;
   $('#f-level-box').hidden = !lvl;
   $('#f-unit-short').textContent = unitById[editing.unit]?.label || '';
+  const fracOk = !['g', 'ml'].includes(editing.unit);
+  $('#f-frac').hidden = !fracOk;
+  const rest = +(readQty() % 1).toFixed(2);
+  document.querySelectorAll('#f-frac button').forEach((b) => b.setAttribute('aria-checked', String(Number(b.dataset.frac) === rest)));
   document.querySelectorAll('#f-level button').forEach((b) => b.setAttribute('aria-checked', String(Number(b.dataset.level) === editing.level)));
   $('#edit-save').disabled = !$('#f-name').value.trim();
 }
 function readQty() {
-  const v = parseFloat(String($('#f-qty').value).replace(',', '.'));
-  return Number.isFinite(v) && v >= 0 ? v : 0;
+  const v = parseNumber($('#f-qty').value);
+  return v !== null && v >= 0 ? v : 0;
 }
+function setQty(v) { $('#f-qty').value = formatQty(Math.max(0, +v.toFixed(3))); syncEditUi(); }
 function qtyStep() { return ['g', 'ml'].includes(editing.unit) ? 100 : ['kg', 'l'].includes(editing.unit) ? 0.5 : 1; }
 
 // ---------- Wischgesten ----------
@@ -447,7 +448,7 @@ function handleJoin() {
 
 // ---------- Events ----------
 function bind() {
-  document.querySelector('.tabbar').addEventListener('click', (e) => {
+  document.querySelector('.tabs').addEventListener('click', (e) => {
     const b = e.target.closest('button[data-tab]'); if (b) showTab(b.dataset.tab);
   });
   $('#search').addEventListener('input', renderStock);
@@ -509,8 +510,13 @@ function bind() {
     syncEditUi();
   });
   $('#f-unit').addEventListener('change', () => { editing.unit = $('#f-unit').value; editing._unitTouched = true; syncEditUi(); });
-  $('#f-minus').addEventListener('click', () => { $('#f-qty').value = fmtNum(Math.max(0, +(readQty() - qtyStep()).toFixed(2))); haptic(); });
-  $('#f-plus').addEventListener('click', () => { $('#f-qty').value = fmtNum(+(readQty() + qtyStep()).toFixed(2)); haptic(); });
+  $('#f-minus').addEventListener('click', () => { setQty(readQty() - qtyStep()); haptic(); });
+  $('#f-plus').addEventListener('click', () => { setQty(readQty() + qtyStep()); haptic(); });
+  $('#f-qty').addEventListener('change', () => setQty(readQty()));
+  $('#f-frac').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-frac]'); if (!b) return;
+    setQty(Math.floor(readQty() + 1e-9) + Number(b.dataset.frac)); haptic();
+  });
   $('#f-level').addEventListener('click', (e) => {
     const b = e.target.closest('[data-level]'); if (!b) return;
     editing.level = Number(b.dataset.level); syncEditUi();
@@ -573,6 +579,10 @@ function updatePreviewFromPlans(keep) {
   list.hidden = !plans.length;
   $('#voice-done').disabled = !plans.length;
 }
+
+// ---------- Scroll: Titel in die Leiste oben ----------
+const onScroll = () => document.body.classList.toggle('scrolled', window.scrollY > 44);
+window.addEventListener('scroll', onScroll, { passive: true });
 
 // ---------- Start ----------
 fillSelects();

@@ -43,7 +43,7 @@ const KEYWORDS = {
   kuehl: ['milch', 'joghurt', 'jogurt', 'butter', 'käse', 'kaese', 'quark', 'sahne', 'wurst', 'schinken',
     'salami', '=ei', '=eier', 'mozzarella', 'feta', 'hack', 'hackfleisch', 'fleisch', 'hähnchen', 'haehnchen',
     'lachs', 'aufschnitt', 'margarine', 'schmand', 'fraiche', 'pesto', 'tofu', 'salat', 'gurke', 'tomate',
-    'paprika', 'zucchini', 'karotte', 'möhre', 'skyr', 'pudding', 'senf', 'ketchup', 'mayo', 'mayonnaise',
+    'paprika', 'zucchini', 'brokkoli', 'blumenkohl', 'spinat', 'champignons', 'pilze', 'karotte', 'möhre', 'skyr', 'pudding', 'senf', 'ketchup', 'mayo', 'mayonnaise',
     'aufstrich', 'hummus', 'speck', 'würstchen', 'steak', 'burrata', 'parmesan', 'gouda', 'frischkäse'],
   bad: ['shampoo', 'duschgel', 'spülung', 'conditioner', 'zahnpasta', 'zahncreme', 'zahnbürste', 'deo',
     'seife', 'creme', 'lotion', 'rasierer', 'rasierschaum', 'klingen', 'wattepads', 'wattestäbchen',
@@ -89,7 +89,8 @@ const NUMBER_WORDS = {
   ein: 1, eine: 1, einen: 1, einem: 1, einer: 1, eins: 1, zwei: 2, drei: 3, vier: 4, fünf: 5, fuenf: 5,
   sechs: 6, sieben: 7, acht: 8, neun: 9, zehn: 10, elf: 11, zwölf: 12, zwoelf: 12, zwanzig: 20,
   dreißig: 30, vierzig: 40, fünfzig: 50, hundert: 100, halbe: 0.5, halben: 0.5, halbes: 0.5,
-  anderthalb: 1.5, eineinhalb: 1.5,
+  anderthalb: 1.5, eineinhalb: 1.5, dreiviertel: 0.75, dreivierteln: 0.75, viertel: 0.25,
+  halb: 0.5, einviertel: 0.25, einhalb: 0.5,
 };
 
 const UNIT_WORDS = [
@@ -111,11 +112,33 @@ function unitFromWord(w) {
   return null;
 }
 
+const FRAC_CHARS = { '¼': 0.25, '½': 0.5, '¾': 0.75, '⅓': 1 / 3, '⅔': 2 / 3 };
+
 function numberFromWord(w) {
   const x = w.toLowerCase();
   if (/^\d+([.,]\d+)?$/.test(x)) return parseFloat(x.replace(',', '.'));
+  const frac = x.match(/^(\d+)\/(\d+)$/);            // "3/4"
+  if (frac && +frac[2]) return +frac[1] / +frac[2];
+  const uni = x.match(/^(\d*)([¼½¾⅓⅔])$/);              // "¾", "1½"
+  if (uni) return (uni[1] ? +uni[1] : 0) + FRAC_CHARS[uni[2]];
   if (x in NUMBER_WORDS) return NUMBER_WORDS[x];
+  const einhalb = x.match(/^(.+?)einhalb$/);             // "zweieinhalb"
+  if (einhalb && einhalb[1] in NUMBER_WORDS) return NUMBER_WORDS[einhalb[1]] + 0.5;
   return null;
+}
+
+// Liest eine Zahl am Anfang einer Wortliste, auch mehrteilig:
+// "drei viertel", "eine halbe", "1 1/2", "2 ½". Gibt [Wert, Anzahl Wörter] zurück.
+function readNumber(words) {
+  const a = numberFromWord(words[0] || '');
+  if (a === null) return null;
+  const w1 = (words[1] || '').toLowerCase();
+  if (/^viertel$/.test(w1)) return [a * 0.25, 2];
+  if (/^(halbe|halben|halbes|halb)$/.test(w1) && a === 1) return [0.5, 2];
+  if (/^(drittel)$/.test(w1)) return [a / 3, 2];
+  const b = numberFromWord(words[1] || '');
+  if (b !== null && b < 1 && a >= 1 && Number.isInteger(a)) return [a + b, 2];
+  return [a, 1];
 }
 
 // Füllstand/Status-Sätze. Reihenfolge wichtig: "fast leer" vor "leer".
@@ -169,9 +192,9 @@ export function parseInput(text) {
       if (glued && unitFromWord(glued[2])) {
         words.splice(0, 1, glued[1], glued[2]);
       }
-      const n = numberFromWord(words[0]);
-      if (n !== null && words.length > 1) {
-        qty = n; words = words.slice(1);
+      const rn = readNumber(words);
+      if (rn && words.length > rn[1]) {
+        qty = Math.round(rn[0] * 100) / 100; words = words.slice(rn[1]);
         const u = words.length > 1 ? unitFromWord(words[0]) : null;
         if (u) { unit = u; words = words.slice(1); }
       }
@@ -200,4 +223,22 @@ export function parseInput(text) {
     out.push({ name, qty, unit, level });
   }
   return out;
+}
+
+// Menge schön anzeigen: 0.75 -> "¾", 1.5 -> "1½", 2.3 -> "2,3"
+export function formatQty(n) {
+  const v = Number(n) || 0;
+  const whole = Math.floor(v + 1e-9), rest = +(v - whole).toFixed(3);
+  const map = { 0.25: '¼', 0.5: '½', 0.75: '¾', 0.333: '⅓', 0.667: '⅔' };
+  if (rest === 0) return String(whole);
+  if (map[rest]) return (whole ? whole : '') + map[rest];
+  return v.toLocaleString('de-DE', { maximumFractionDigits: 2 });
+}
+
+// Zahl aus einem Eingabefeld lesen: "3/4", "¾", "1,5", "1 ½", "dreiviertel"
+export function parseNumber(text) {
+  const words = String(text || '').trim().split(/\s+/).filter(Boolean);
+  if (!words.length) return null;
+  const r = readNumber(words);
+  return r ? Math.round(r[0] * 1000) / 1000 : null;
 }
