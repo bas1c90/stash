@@ -28,6 +28,17 @@
   color-scheme: dark;
 }
 
+@media (prefers-color-scheme: dark) {
+  :root[data-theme="auto"] {
+    --bg: #121214; --card: #1F1F22; --card-2: #2C2C2F; --text: #FFFFFF; --muted: #A1A1A8; --faint: #8E8E93;
+    --sep: rgba(84, 84, 88, 0.55); --bar-empty: #3A3A3C;
+    --shadow: none; --dock-shadow: 0 0 0 0.5px rgba(255, 255, 255, 0.08), 0 10px 30px rgba(0, 0, 0, 0.6);
+    --ok-text: #4CD964; --warn-text: #FFB340; --warn-bg: rgba(255, 149, 0, 0.18);
+    --bad-text: #FF6961; --bad-bg: rgba(255, 59, 48, 0.2);
+    color-scheme: dark;
+  }
+}
+
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html, body { margin: 0; background: var(--bg); color: var(--text); font-family: var(--font); -webkit-font-smoothing: antialiased; }
 body { min-height: 100dvh; overscroll-behavior-y: none; -webkit-text-size-adjust: 100%; }
