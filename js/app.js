@@ -2,7 +2,7 @@
 import { CATEGORIES, UNITS, LEVELS, defaultUnit, guessCategory, parseInput, sameItem, formatQty, parseNumber } from './parser.js';
 import * as store from './store.js';
 
-const VERSION = '1.1.0';
+const VERSION = '1.2.0';
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const catById = Object.fromEntries(CATEGORIES.map((c) => [c.id, c]));

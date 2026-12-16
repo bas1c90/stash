@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024"><defs>
+<linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1A5BD6"/><stop offset="1" stop-color="#0A2F7A"/></linearGradient>
+<linearGradient id="metal" x1="0" y1="0" x2="1" y2="0.15"><stop offset="0" stop-color="#C2C8D1"/><stop offset=".45" stop-color="#EEF1F5"/><stop offset=".55" stop-color="#D6DBE2"/><stop offset="1" stop-color="#C2C8D1"/></linearGradient>
+<linearGradient id="hd" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#8E96A3"/><stop offset=".5" stop-color="#D9DEE5"/><stop offset="1" stop-color="#8E96A3"/></linearGradient>
+<filter id="brush" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="0.9 0.004" numOctaves="2" seed="7"/><feColorMatrix type="matrix" values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 0.08 0"/></filter>
+<filter id="brush2" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="0.7 0.006" numOctaves="2" seed="3"/><feColorMatrix type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 0.064 0"/></filter>
+<clipPath id="body"><rect x="342" y="196" width="340" height="632" rx="90"/></clipPath>
+<linearGradient id="sh" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0.45"/><stop offset=".35" stop-color="#fff" stop-opacity="0"/></linearGradient>
+</defs>
+<rect width="1024" height="1024" fill="url(#bg)"/>
+<rect x="342" y="222" width="340" height="632" rx="90" fill="#000" opacity=".35"/>
+<g clip-path="url(#body)">
+<rect x="342" y="196" width="340" height="632" fill="url(#metal)"/>
+<rect x="342" y="196" width="340" height="632" filter="url(#brush)"/>
+<rect x="342" y="196" width="340" height="632" filter="url(#brush2)"/>
+<rect x="342" y="196" width="340" height="632" fill="url(#sh)"/>
+</g>
+<rect x="342" y="196" width="340" height="632" rx="90" fill="none" stroke="#FFFFFF" stroke-opacity=".55" stroke-width="5"/>
+<rect x="408" y="290" width="40" height="214" rx="20" fill="url(#hd)"/>
+<rect x="414" y="296" width="8" height="200" rx="4" fill="#fff" opacity=".6"/>
+<g transform="rotate(-8 590 620)"><rect x="530" y="562" width="120" height="136" rx="14" fill="#000" opacity=".12"/><rect x="530" y="556" width="120" height="136" rx="14" fill="#FFD60A"/>
+<rect x="552" y="612" width="70" height="12" rx="6" fill="#000" opacity=".12"/><rect x="552" y="640" width="48" height="12" rx="6" fill="#000" opacity=".12"/></g>
+<circle cx="584" cy="560" r="20" fill="#FF3B30"/><circle cx="578" cy="554" r="6" fill="#fff" opacity=".6"/></svg>
